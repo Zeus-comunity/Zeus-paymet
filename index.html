@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Payment Interface</title>
+    <style>
+        /* === Import Font dari Google Fonts: Fira Code & Poppins === */
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Poppins:wght@300;400;600;700&display=swap');
+
+        /* === Konfigurasi Dasar & Variabel Warna Cyber === */
+        :root {
+            --bg-color: #0d0c1d;
+            --cyber-blue: #00f6ff;
+            --cyber-blue-dark: #073b64;
+            --cyber-purple: #7122fa;
+            --container-bg: rgba(20, 20, 50, 0.5);
+            --popup-bg: rgba(7, 26, 64, 0.75);
+            --text-color: #e2e8f0;
+            --text-muted: #8595b1;
+            --border-color: rgba(0, 246, 255, 0.3);
+            --shadow-color: rgba(0, 246, 255, 0.4);
+        }
+
+        /* === Reset CSS & Gaya Dasar Body === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* === Latar Belakang Animasi Canvas (Matrix) === */
+        #matrix-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* === Kontainer Utama === */
+        .payment-container {
+            background: var(--container-bg);
+            padding: 40px;
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 246, 255, 0.1);
+            backdrop-filter: blur(10px);
+            z-index: 1;
+        }
+
+        /* === Foto Profil & Nama dengan Animasi Jalan === */
+        .profile-section {
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .profile-pic-container {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            padding: 5px;
+            position: relative;
+            background: linear-gradient(45deg, var(--cyber-blue), var(--cyber-purple));
+            animation: rotate-gradient 4s linear infinite;
+        }
+        .profile-pic {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--bg-color);
+        }
+        .payment-by {
+            margin-top: 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+        .payment-by .name {
+            display: inline-block;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--cyber-blue);
+            margin-top: 5px;
+            border-right: 3px solid var(--cyber-blue);
+            white-space: nowrap;
+            overflow: hidden;
+            animation: typing 3.5s steps(30, end) infinite, blink-caret .75s step-end infinite;
+        }
+        /* Animasi Ketik */
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        /* Animasi Kursor Ketik */
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: var(--cyber-blue); }
+        }
+        @keyframes rotate-gradient {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .payment-container h1 {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            font-weight: 600;
+            text-shadow: 0 0 5px var(--cyber-blue);
+        }
+        
+        /* === Gaya Tombol Pembayaran (Cyber) === */
+        .payment-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--cyber-blue);
+            border: 2px solid var(--border-color);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px var(--cyber-blue);
+        }
+
+        .btn:hover {
+            background: var(--border-color);
+            box-shadow: 0 0 20px var(--shadow-color);
+            color: var(--bg-color);
+            transform: translateY(-5px);
+        }
+        
+        /* === Gaya Pop-Up (Biru Cyber Keren) === */
+        .popup-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 10, 20, 0.6);
+            backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000;
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .popup-overlay.active { opacity: 1; visibility: visible; }
+        
+        .popup {
+            background: var(--popup-bg);
+            backdrop-filter: blur(20px);
+            padding: 35px;
+            border-radius: 15px;
+            border: 1px solid var(--cyber-blue);
+            width: 90%; max-width: 400px;
+            text-align: center;
+            position: relative;
+            transform: scale(0.7);
+            opacity: 0;
+            transition: transform 0.4s cubic-bezier(0.2, 1, 0.3, 1), opacity 0.4s ease;
+            box-shadow: 0 0 30px var(--shadow-color), inset 0 0 15px rgba(0, 246, 255, 0.1);
+            overflow: hidden; /* Penting untuk animasi scan line */
+            animation: glow-border 2s infinite alternate;
+        }
+        @keyframes glow-border {
+            from { box-shadow: 0 0 20px var(--shadow-color); }
+            to { box-shadow: 0 0 40px var(--shadow-color), 0 0 10px #fff; }
+        }
+        
+        /* Animasi Scan Line */
+        .popup::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--cyber-blue), transparent);
+            animation: scan-line 2s cubic-bezier(0.2, 1, 0.8, 1) infinite;
+        }
+        @keyframes scan-line {
+            0% { top: 0; opacity: 0.5; }
+            100% { top: 100%; opacity: 1; }
+        }
+
+        .popup-overlay.active .popup { transform: scale(1); opacity: 1; }
+        
+        .popup .close-btn {
+            position: absolute; top: 15px; right: 15px;
+            background: transparent; border: 1px solid var(--border-color); color: var(--cyber-blue);
+            width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+            font-size: 1.4rem; line-height: 30px;
+            transition: all 0.3s ease;
+        }
+        .popup .close-btn:hover { background: var(--cyber-blue); color: var(--bg-color); transform: rotate(90deg); }
+        
+        .popup h2 { 
+            margin-bottom: 25px; font-size: 1.8rem; text-shadow: 0 0 10px var(--cyber-blue);
+            animation: text-flicker 3s linear infinite;
+        }
+        @keyframes text-flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Gaya Tabel Cyber */
+        .payment-details { font-family: 'Fira Code', monospace; width: 100%; margin-top: 20px; border-collapse: collapse; }
+        .payment-details td { padding: 14px; border-bottom: 1px solid var(--border-color); text-align: left; }
+        .payment-details td:first-child { color: var(--text-muted); }
+        .payment-details td:last-child { font-weight: 600; letter-spacing: 1px; }
+
+        .copy-btn {
+            background: var(--cyber-blue-dark);
+            color: var(--cyber-blue); border: 1px solid var(--cyber-blue);
+            padding: 10px 15px; border-radius: 8px; cursor: pointer;
+            margin-left: 10px; transition: all 0.2s ease;
+        }
+        .copy-btn:hover { background: var(--cyber-blue); color: var(--bg-color); transform: scale(1.05); }
+
+        /* Customer Service */
+        .customer-service {
+            margin-top: 35px; display: flex; justify-content: center; gap: 20px;
+        }
+        .cs-btn {
+            color: white; text-decoration: none; font-size: 1.8rem;
+            width: 55px; height: 55px; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            transition: all 0.3s ease;
+        }
+        .cs-btn:hover { transform: translateY(-5px) scale(1.1); }
+        .whatsapp { background: #25D366; box-shadow: 0 0 15px #25D366; }
+        .telegram { background: #0088cc; box-shadow: 0 0 15px #0088cc; }
+
+        #copy-notification {
+            position: fixed; bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            background: var(--cyber-blue);
+            color: var(--bg-color); font-weight: 600;
+            padding: 12px 24px; border-radius: 8px; z-index: 2000;
+            opacity: 0; visibility: hidden;
+            transition: all 0.4s ease;
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+        #copy-notification.show { opacity: 1; visibility: visible; transform: translate(-50%, -10px); }
+
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    
+    <canvas id="matrix-bg"></canvas>
+
+    <div class="payment-container">
+        
+        <div class="profile-section">
+            <div class="profile-pic-container">
+                <img src="https://files.catbox.moe/dme1ly.jpeg" alt="Foto Profil" class="profile-pic">
+            </div>
+            <div class="payment-by">
+                Payment by <br>
+                <span class="name">Lynx Zeus</span>
+            </div>
+        </div>
+
+        <h1>Payment Interface</h1>
+        <div class="payment-buttons">
+            <button class="btn" onclick="showPopup('dana')">DANA</button>
+            <button class="btn" onclick="showPopup('ovo')">OVO</button>
+            <button class="btn" onclick="showPopup('gopay')">Gopay</button>
+            <button class="btn" onclick="showPopup('qris')">QRIS</button>
+        </div>
+        <div class="customer-service">
+            <a href="https://wa.me/6287784555835" target="_blank" class="cs-btn whatsapp"><i class="fab fa-whatsapp"></i></a>
+            <a href="https://t.me/Zeus_real" target="_blank" class="cs-btn telegram"><i class="fab fa-telegram"></i></a>
+        </div>
+    </div>
+
+    <div id="dana-popup" class="popup-overlay">
+        <div class="popup">
+            <button class="close-btn" onclick="closePopup('dana')">&times;</button>
+            <h2>DANA TRANSFER</h2>
+            <table class="payment-details">
+                <tr><td>ATAS NAMA</td><td>Hj. S****H</td></tr>
+                <tr><td>NOMOR</td><td>
+                    <span id="dana-number">085822309902</span>
+                    <button class="copy-btn" onclick="copyToClipboard('dana-number')">COPY</button>
+                </td></tr>
+            </table>
+        </div>
+    </div>
+    
+    <div id="ovo-popup" class="popup-overlay">
+        <div class="popup">
+            <button class="close-btn" onclick="closePopup('ovo')">&times;</button>
+            <h2>OVO TRANSFER</h2>
+            <table class="payment-details">
+                 <tr><td>ATAS NAMA</td><td>ZEUS STORE</td></tr>
+                 <tr><td>NOMOR</td><td>
+                    <span id="ovo-number">085822309902</span>
+                    <button class="copy-btn" onclick="copyToClipboard('ovo-number')">COPY</button>
+                 </td></tr>
+            </table>
+        </div>
+    </div>
+    
+    <div id="gopay-popup" class="popup-overlay">
+        <div class="popup">
+            <button class="close-btn" onclick="closePopup('gopay')">&times;</button>
+            <h2>GOPAY TRANSFER</h2>
+             <table class="payment-details">
+                <tr><td>ATAS NAMA</td><td>Zeus</td></tr>
+                <tr><td>NOMOR</td><td>
+                    <span id="gopay-number">085822309902</span>
+                    <button class="copy-btn" onclick="copyToClipboard('gopay-number')">COPY</button>
+                </td></tr>
+            </table>
+        </div>
+    </div>
+
+    <div id="qris-popup" class="popup-overlay">
+        <div class="popup">
+            <button class="close-btn" onclick="closePopup('qris')">&times;</button>
+            <h2>QRIS SCAN</h2>
+            <img id="qris-image" src="https://files.catbox.moe/c66pz1.png" alt="Kode QRIS" style="border: 2px solid var(--cyber-blue); border-radius: 10px; margin-top: 15px; max-width: 100%;">
+        </div>
+    </div>
+    
+    <div id="copy-notification">ID Number Copied!</div>
+
+    <script>
+        /* === Logika JavaScript untuk Fungsi Pop-up & Salin (Tidak ada perubahan) === */
+        function showPopup(id) { document.getElementById(id + '-popup').classList.add('active'); }
+        function closePopup(id) { document.getElementById(id + '-popup').classList.remove('active'); }
+        document.querySelectorAll('.popup-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(event) {
+                if (event.target === this) {
+                    const popupId = this.id.replace('-popup', '');
+                    closePopup(popupId);
+                }
+            });
+        });
+        function copyToClipboard(elementId) {
+            navigator.clipboard.writeText(document.getElementById(elementId).innerText)
+            .then(() => {
+                const notification = document.getElementById('copy-notification');
+                notification.classList.add('show');
+                setTimeout(() => { notification.classList.remove('show'); }, 2000);
+            });
+        }
+        
+        /* === [KODE BARU] JavaScript untuk Animasi Latar Belakang (Matrix Rain) === */
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Karakter yang akan ditampilkan dalam animasi hujan
+        const chars = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン0123456789';
+        const charArray = chars.split('');
+
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+
+        // Array untuk menyimpan posisi Y dari setiap kolom "hujan"
+        let drops = [];
+        for (let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function draw() {
+            // Memberi efek pudar pada frame sebelumnya untuk menciptakan jejak
+            ctx.fillStyle = 'rgba(13, 12, 29, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Menggunakan warna utama dari tema cyber
+            ctx.fillStyle = '#00f6ff'; // var(--cyber-blue)
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                // Pilih karakter acak
+                const text = charArray[Math.floor(Math.random() * charArray.length)];
+                
+                // Gambar karakter di posisi x dan y
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                // Reset posisi ke atas secara acak jika sudah mencapai dasar layar
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+
+                // Pindahkan posisi Y ke bawah
+                drops[i]++;
+            }
+        }
+
+        // Jalankan animasi
+        setInterval(draw, 35);
+        
+        // Menyesuaikan ukuran canvas jika window di-resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            // Inisialisasi ulang posisi drops agar sesuai dengan lebar baru
+            drops = [];
+            const newColumns = canvas.width / fontSize;
+             for (let x = 0; x < newColumns; x++) {
+                drops[x] = 1;
+            }
+        });
+
+    </script>
+</body>
+</html>
